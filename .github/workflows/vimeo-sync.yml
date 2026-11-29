@@ -1,0 +1,35 @@
+# 비메오에서 "website" 태그가 붙은 영상을 가져와 works.json 을 새로 만들어요.
+# 6시간마다 자동으로 돌고, Actions 탭에서 "Run workflow" 를 눌러 바로 돌릴 수도 있어요.
+name: Sync Vimeo works
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch videos from Vimeo
+        env:
+          VIMEO_TOKEN: ${{ secrets.VIMEO_TOKEN }}
+        run: node scripts/sync-vimeo.mjs
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- works.json && git ls-files --error-unmatch works.json >/dev/null 2>&1; then
+            echo "변경 없음"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add works.json
+          git commit -m "Update works from Vimeo"
+          git push
