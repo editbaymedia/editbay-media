@@ -22,11 +22,23 @@ export const CATEGORIES = {
 };
 const DEFAULT_CATEGORY = { en: 'Recent', ko: '최근 작업' };
 
+// 카테고리 태그가 없으면 영상 제목으로 짐작해요 (예: "AI AD · Dental" → AI 영상)
+const TITLE_HINTS = [
+  [/\bai\b/i, 'ai'],
+  [/real\s*estate/i, 'realestate'],
+  [/reels|shorts/i, 'reels'],
+  [/youtube/i, 'youtube'],
+  [/motion/i, 'motion'],
+  [/wedding/i, 'wedding'],
+  [/event/i, 'event'],
+];
+
 const norm = (t) => String(t || '').toLowerCase().replace(/[\s_-]+/g, '');
 
 export function toWork(video) {
   const tags = (video.tags || []).map((t) => norm(t.tag ?? t.name ?? t));
-  const catKey = tags.find((t) => CATEGORIES[t]);
+  const catKey = tags.find((t) => CATEGORIES[t])
+    || TITLE_HINTS.find(([re]) => re.test(video.name || ''))?.[1];
   const cat = catKey ? CATEGORIES[catKey] : DEFAULT_CATEGORY;
   const id = String(video.uri || '').split('/').pop();
   // player_embed_url 에는 비공개(unlisted) 영상용 해시가 들어 있어요
@@ -43,7 +55,7 @@ export function toWork(video) {
 }
 
 export async function fetchSiteVideos(token, fetchImpl = fetch) {
-  const fields = 'uri,name,width,height,tags.tag,tags.name,player_embed_url,created_time';
+  const fields = 'uri,name,width,height,tags.tag,tags.name,player_embed_url,created_time,privacy.view,privacy.embed';
   let url = `https://api.vimeo.com/me/videos?per_page=100&sort=date&direction=desc&fields=${fields}`;
   const all = [];
   while (url) {
@@ -55,7 +67,13 @@ export async function fetchSiteVideos(token, fetchImpl = fetch) {
     all.push(...(body.data || []));
     url = body.paging?.next ? `https://api.vimeo.com${body.paging.next}` : null;
   }
-  return all.filter((v) => (v.tags || []).some((t) => norm(t.tag ?? t.name ?? t) === SITE_TAG));
+  const tagged = all.filter((v) => (v.tags || []).some((t) => norm(t.tag ?? t.name ?? t) === SITE_TAG));
+  // 나만 보기(자물쇠)이거나 퍼가기가 막힌 영상은 사이트에서 재생이 안 돼서 빼요
+  return tagged.filter((v) => {
+    const blocked = v.privacy?.view === 'nobody' || v.privacy?.embed === 'private';
+    if (blocked) console.warn(`건너뜀 (비공개라 사이트에서 재생 안 됨): ${v.name}`);
+    return !blocked;
+  });
 }
 
 async function main() {
