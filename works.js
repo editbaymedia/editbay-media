@@ -22,11 +22,13 @@
       row.innerHTML = works.map(function (w) {
         var c = w.category || {};
         return '<div class="reel' + (w.wide ? ' wide' : '') + '">' +
-          '<div class="frame"><iframe src="' + esc(w.src) + '" title="' + esc(w.title) + '" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>' +
+          '<div class="frame"><button type="button" class="vfac" data-src="' + esc(w.src) + '" data-title="' + esc(w.title) + '"' +
+          (w.thumb && /^https:\/\//.test(w.thumb) ? ' data-thumb="' + esc(w.thumb) + '"' : '') + '></button></div>' +
           '<strong>' + esc(w.title) + '</strong>' +
           '<small><span class="en-content">' + esc(c.en) + '</span><span class="ko-content">' + esc(c.ko || c.en) + '</span></small>' +
           '</div>';
       }).join('');
+      if (window.EditbayEmbed) window.EditbayEmbed.init(row);
     })
     .catch(function () {});
 })();
