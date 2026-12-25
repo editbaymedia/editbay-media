@@ -75,18 +75,46 @@
     ASK[k][i].forEach(function (q) { lines.push(q + ': '); });
     return { what: what, subject: (ko ? '견적 문의' : 'Quote request') + (what ? ' - ' + what : ''), body: lines.join('\r\n') };
   }
+  function mailto(m) { return 'mailto:' + MAIL + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.body); }
   function refresh() {
     var q = document.getElementById('quote'); if (!q) return;
-    var m = message(), box = q.querySelector('.chosen');
-    $('a[href^="mailto:"]', q).forEach(function (a) { a.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.body); });
-    var ig = $('a[href*="instagram.com"]', q)[0], acc = kind() === 'realestate' ? 'editbaymedia' : 'editbay.ai';
-    if (ig) { ig.href = 'https://instagram.com/' + acc; ig.textContent = 'DM @' + acc; }
-    box.hidden = !chosen;
-    if (chosen) { box.querySelector('.name').textContent = m.what; box.querySelector('.copy').textContent = root.classList.contains('ko') ? 'DM에 붙여넣을 내용 복사하기' : 'Copy the message for a DM'; }
+    chosen = null;
+    var h = mailto(message());
+    $('a[href^="mailto:"]', q).forEach(function (a) { a.href = h; });
+  }
+  // 문의 창: 아래로 이동하지 않고 그 자리에서 열려요
+  var ask;
+  function openAsk() {
+    var ko = root.classList.contains('ko'), m = message(), k = kind(), acc = k === 'realestate' ? 'editbaymedia' : 'editbay.ai';
+    if (!ask) {
+      ask = document.createElement('dialog'); ask.className = 'ask'; ask.setAttribute('aria-labelledby', 'ask-title');
+      ask.innerHTML = '<div class="in"><button type="button" class="x"></button><div><p class="top"></p><h2 id="ask-title"></h2><p class="pr"></p></div><div><p class="tell"></p><ul></ul></div><a class="go main"></a><a class="go dm" target="_blank" rel="noopener"></a><p class="tip" aria-live="polite"></p></div>';
+      document.body.appendChild(ask);
+      ask.querySelector('.x').addEventListener('click', function () { ask.close(); });
+      ask.addEventListener('click', function (e) { if (e.target === ask) ask.close(); });
+      ask.querySelector('.dm').addEventListener('click', function () {
+        var tip = ask.querySelector('.tip'), t = ask.dataset.msg, isKo = root.classList.contains('ko');
+        if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { tip.textContent = isKo ? '복사했어요, DM에 붙여넣어 주세요' : 'Copied, just paste it in the DM'; }).catch(function () {});
+      });
+    }
+    var set = function (c, x) { ask.querySelector(c).textContent = x; };
+    set('.x', ko ? '닫기' : 'Close');
+    set('.top', chosen ? LABEL[k][ko ? 1 : 0] : '');
+    set('h2', chosen ? chosen.name[ko ? 1 : 0] : (ko ? '견적 문의하기' : 'Get a Quote'));
+    set('.pr', chosen ? chosen.price[ko ? 1 : 0].replace('Quote', 'Custom quote').replace('견적', '맞춤 견적') : '');
+    set('.tell', ko ? '이것만 알려주세요' : 'Just tell us');
+    var ul = ask.querySelector('ul'); ul.textContent = '';
+    ASK[k][ko ? 1 : 0].forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
+    var mail = ask.querySelector('.main'); mail.textContent = ko ? '이메일로 보내기' : 'Send by email'; mail.href = mailto(m);
+    var dm = ask.querySelector('.dm'); dm.textContent = ko ? '인스타그램 DM으로 보내기' : 'Send by Instagram DM'; dm.href = 'https://instagram.com/' + acc;
+    ask.dataset.msg = m.body.replace(/\\r/g, '').replace(/\r/g, '');
+    set('.tip', ko ? '내용이 미리 적혀 있어요, DM은 누르면 자동으로 복사돼요' : 'The message is already written, for a DM we copy it for you');
+    ask.showModal(); ask.scrollTop = 0;
   }
   var two = function (el) { var f = function (c) { var x = el.querySelector('.' + c); return (x || el).textContent.trim().replace(/, (most popular|가장 인기)$/, ''); }; return [f('e'), f('k')]; };
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[href="#quote"]'); if (!a) return;
+    var a = e.target.closest && e.target.closest('a[href="#quote"]'); if (!a || !window.HTMLDialogElement) return;
+    e.preventDefault(); chosen = null;
     var det = panel && panel.contains(a) ? $('.det').filter(function (d) { return !d.hidden; })[0] : null, h, p, k;
     if (det) {
       var b = $('.plan[data-plan="' + det.dataset.det + '"]')[0], n = b.querySelector('[style*="font-size: 28px"]');
@@ -94,17 +122,11 @@
       p = n.querySelector('.e') ? [n.querySelector('.e').textContent, n.querySelector('.k').textContent] : [n.textContent, n.textContent];
     } else {
       var card = a.parentNode; h = card.querySelector('h3'); var m = h && a.closest('#price') && card.textContent.match(/\$\d[\d,]*/);
-      if (!m) { chosen = null; refresh(); return; }
+      if (!m) { openAsk(); return; }
       p = [m[0], m[0]]; k = document.body.dataset.kind;
     }
     chosen = { kind: k, name: two(h), price: p.map(function (x) { return x.trim(); }) };
-    refresh();
-  });
-  $('.chosen .copy').forEach(function (c) {
-    c.addEventListener('click', function () {
-      var m = message().body.replace(/\r/g, '');
-      (navigator.clipboard ? navigator.clipboard.writeText(m) : Promise.reject()).then(function () { c.textContent = root.classList.contains('ko') ? '복사했어요' : 'Copied'; }).catch(function () { window.prompt('', m); });
-    });
+    openAsk();
   });
   $('.lang').forEach(function (b) { b.addEventListener('click', refresh); });
   refresh();
