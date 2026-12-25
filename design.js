@@ -55,14 +55,14 @@
   // 문의: 고른 패키지를 메일에 미리 적어요
   var MAIL = 'editbaymedia@gmail.com', chosen = null;
   var KINDS = ['reels', 'youtube', 'ai', 'realestate', 'custom'];
-  var LABEL = { reels: ['Reels', '릴스'], youtube: ['YouTube', '유튜브'], ai: ['AI video', 'AI 영상'], realestate: ['Real estate', '부동산'], custom: ['Weddings and custom', '웨딩과 커스텀'] };
+  var LABEL = { reels: ['Reels', '릴스'], youtube: ['YouTube', '유튜브'], ai: ['AI video', 'AI 영상'], realestate: ['Real estate', '부동산'], custom: ['Weddings and custom', '웨딩, 커스텀'] };
   var ASK = {
-    '': [['Website or Instagram', 'What you need', 'When you need it'], ['웹사이트나 인스타그램', '필요한 영상', '필요한 날짜']],
-    reels: [['Instagram', 'What the clips show', 'How many minutes of footage', 'When you need it'], ['인스타그램', '어떤 영상인지', '촬영본이 몇 분인지', '필요한 날짜']],
-    youtube: [['Channel link', 'How often you post', 'How many minutes of footage', 'When you need it'], ['채널 링크', '업로드 주기', '촬영본이 몇 분인지', '필요한 날짜']],
-    ai: [['Website or Instagram', 'What the ad should show', 'Vertical or horizontal', 'When you need it'], ['웹사이트나 인스타그램', '광고에 보여줄 것', '세로 또는 가로', '필요한 날짜']],
-    realestate: [['MLS, social or both', 'How many minutes of footage', 'When you need it'], ['MLS용, SNS용 또는 둘 다', '촬영본이 몇 분인지', '필요한 날짜']],
-    custom: [['How much footage you have', 'How long the video should be', 'When you need it', 'A video you like'], ['촬영본 분량', '원하는 영상 길이', '필요한 날짜', '마음에 드는 영상']]
+    '': [['Website or Instagram', 'What you need', 'When you need it'], ['웹사이트 또는 인스타그램', '필요한 영상', '납품 희망일']],
+    reels: [['Instagram', 'What the clips show', 'How many minutes of footage', 'When you need it'], ['인스타그램', '영상 내용', '촬영본 길이', '납품 희망일']],
+    youtube: [['Channel link', 'How often you post', 'How many minutes of footage', 'When you need it'], ['채널 링크', '업로드 주기', '촬영본 길이', '납품 희망일']],
+    ai: [['Website or Instagram', 'What the ad should show', 'Vertical or horizontal', 'When you need it'], ['웹사이트 또는 인스타그램', '광고 내용', '영상 비율 (세로, 가로)', '납품 희망일']],
+    realestate: [['MLS, social or both', 'How many minutes of footage', 'When you need it'], ['용도 (MLS, SNS)', '촬영본 길이', '납품 희망일']],
+    custom: [['How much footage you have', 'How long the video should be', 'When you need it', 'A video you like'], ['촬영본 분량', '영상 길이', '납품 희망일', '참고 영상']]
   };
   function kind() {
     if (chosen) return chosen.kind;
@@ -70,8 +70,8 @@
   }
   function message() {
     var ko = root.classList.contains('ko'), i = ko ? 1 : 0, k = kind(), what = chosen ? LABEL[k][i] + ': ' + chosen.name[i] + (/\$/.test(chosen.price[i]) ? ', ' + chosen.price[i] : '') : (k ? LABEL[k][i] : '');
-    var lines = [ko ? '안녕하세요, 에딧베이' : 'Hi Editbay', ''];
-    if (what) lines.push((ko ? '문의할 패키지: ' : 'I am interested in: ') + what, '');
+    var lines = [ko ? '안녕하세요, 에딧베이 담당자님' : 'Hi Editbay', ''];
+    if (what) lines.push((ko ? '문의 상품: ' : 'I am interested in: ') + what, '');
     ASK[k][i].forEach(function (q) { lines.push(q + ': '); });
     return { what: what, subject: (ko ? '견적 문의' : 'Quote request') + (what ? ' - ' + what : ''), body: lines.join('\r\n') };
   }
@@ -94,21 +94,21 @@
       ask.addEventListener('click', function (e) { if (e.target === ask) ask.close(); });
       ask.querySelector('.dm').addEventListener('click', function () {
         var tip = ask.querySelector('.tip'), t = ask.dataset.msg, isKo = root.classList.contains('ko');
-        if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { tip.textContent = isKo ? '복사했어요, DM에 붙여넣어 주세요' : 'Copied, just paste it in the DM'; }).catch(function () {});
+        if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { tip.textContent = isKo ? '복사 완료, DM에 붙여넣어 주세요' : 'Copied, just paste it in the DM'; }).catch(function () {});
       });
     }
     var set = function (c, x) { ask.querySelector(c).textContent = x; };
     set('.x', ko ? '닫기' : 'Close');
     set('.top', chosen ? LABEL[k][ko ? 1 : 0] : '');
-    set('h2', chosen ? chosen.name[ko ? 1 : 0] : (ko ? '견적 문의하기' : 'Get a Quote'));
+    set('h2', chosen ? chosen.name[ko ? 1 : 0] : (ko ? '견적 문의' : 'Get a Quote'));
     set('.pr', chosen ? chosen.price[ko ? 1 : 0].replace('Quote', 'Custom quote').replace('견적', '맞춤 견적') : '');
-    set('.tell', ko ? '이것만 알려주세요' : 'Just tell us');
+    set('.tell', ko ? '알려주실 내용' : 'Just tell us');
     var ul = ask.querySelector('ul'); ul.textContent = '';
     ASK[k][ko ? 1 : 0].forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
-    var mail = ask.querySelector('.main'); mail.textContent = ko ? '이메일로 보내기' : 'Send by email'; mail.href = mailto(m);
-    var dm = ask.querySelector('.dm'); dm.textContent = ko ? '인스타그램 DM으로 보내기' : 'Send by Instagram DM'; dm.href = 'https://instagram.com/' + acc;
+    var mail = ask.querySelector('.main'); mail.textContent = ko ? '이메일 문의' : 'Send by email'; mail.href = mailto(m);
+    var dm = ask.querySelector('.dm'); dm.textContent = ko ? '인스타그램 DM 문의' : 'Send by Instagram DM'; dm.href = 'https://instagram.com/' + acc;
     ask.dataset.msg = m.body.replace(/\\r/g, '').replace(/\r/g, '');
-    set('.tip', ko ? '내용이 미리 적혀 있어요, DM은 누르면 자동으로 복사돼요' : 'The message is already written, for a DM we copy it for you');
+    set('.tip', ko ? '문의 내용 자동 입력, DM은 자동 복사' : 'The message is already written, for a DM we copy it for you');
     ask.showModal(); ask.scrollTop = 0;
   }
   var two = function (el) { var f = function (c) { var x = el.querySelector('.' + c); return (x || el).textContent.trim().replace(/, (most popular|가장 인기)$/, ''); }; return [f('e'), f('k')]; };
